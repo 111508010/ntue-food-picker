@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北教大美食抽籤機｜今天吃什麼？</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --primary: #e05a2b;
+      --primary-hover: #c94a1e;
+      --secondary: #2b4c7e;
+      --secondary-hover: #1f385e;
+      --accent: #f3a712;
+      --text: #22252a;
+      --muted: #666c75;
+      --border: #e5e2dc;
+      --chip-bg: #f1efe9;
+      --success: #2a9d8f;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+    }
+
+     *{
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .filter-group {
+      margin-bottom: 18px;
+    }
+
+    .filter-group:last-of-type {
+      margin-bottom: 22px;
+    }
+
+    .filter-label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .options-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .option-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--chip-bg);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .option-btn:hover {
+      border-color: #cfc9be;
+      background: #e9e6de;
+    }
+
+    .option-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(224, 90, 43, 0.25);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-main {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-main:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: var(--secondary-hover);
+    }
+
+    /* 結果卡片 */
+    .result-card {
+      display: none;
+      animation: popIn 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      border-top: 5px solid var(--primary);
+    }
+
+    .result-card.show {
+      display: block;
+    }
+
+    .result-card.cvs-fallback {
+      border-top-color: var(--success);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .fallback-banner {
+      display: none;
+      background: #e8f6f3;
+      color: #1e7368;
+      border: 1px solid #bce3dc;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .fallback-banner.show {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .meal-name {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .price-tag {
+      background: #fff3e0;
+      color: #d95d1e;
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding: 4px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+      border: 1px solid #ffd8b1;
+    }
+
+    .shop-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 12px;
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--chip-bg);
+      color: var(--text);
+    }
+
+    .badge.spicy-yes {
+      background: #fde8e8;
+      color: #c81e1e;
+    }
+
+    .badge.spicy-opt {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge.spicy-no {
+      background: #e1effe;
+      color: #1e429f;
+    }
+
+    .location-box {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .location-box strong {
+      color: var(--text);
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 12px;
+    }
+
+    .btn-next {
+      background: #f1efe9;
+      color: var(--text);
+      border: 1.5px solid #dcd7cd;
+    }
+
+    .btn-next:hover {
+      background: #e6e2d8;
+    }
+
+    .btn-map {
+      background: var(--success);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .btn-map:hover {
+      background: #228276;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 0.85rem;
+    }
+
+    /* 提示訊息 */
+    .alert-box {
+      display: none;
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .alert-box.show {
+      display: block;
+    }
+
+    .alert-box h3 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .alert-box p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 480px) {
+      header h1 {
+        font-size: 1.45rem;
+      }
+      .action-row, .result-actions {
+        grid-template-columns: 1fr;
+      }
+      .meal-name {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🍱 北教大美食推薦抽籤機</h1>
+      <p>解決選擇困難！和平東路・臥龍街・復興南路・學餐與超商</p>
+    </header>
+
+    <!-- 條件篩選區 -->
+    <section class="card">
+      <div class="filter-group" data-filter="mealTime">
+        <span class="filter-label">1. 餐別</span>
+        <div class="options-grid">
+          <button type="button" class="option-btn active" data-value="不限">不限</button>
+          <button type="button" class="option-btn" data-value="早餐">早餐</button>
+          <button type="button" class="option-btn" data-value="午餐">午餐</button>
+          <button type="button" class="option-btn" data-value="晚餐">晚餐</button>
+          <button type="button" class="option-btn" data-value="宵夜">宵夜</button>
+          <button type="button" class="option-btn" data-value="點心/飲料">點心/飲料</button>
+        </div>
+      </div>
+
+      <div class="filter-group" data-filter="budget">
+        <span class="filter-label">2. 預算範圍（向下兼容）</span>
+        <div class="options-grid">
+          <button type="button" class="option-btn active" data-value="不限">不限</button>
+          <button type="button" class="option-btn" data-value="100以內">100 元以內</button>
+          <button type="button" class="option-btn" data-value="150以內">150 元以內</button>
+          <button type="button" class="option-btn" data-value="200以內">200 元以內</button>
+          <button type="button" class="option-btn" data-value="200以上">200 元以上</button>
+        </div>
+      </div>
+
+      <div class="filter-group" data-filter="cuisine">
+        <span class="filter-label">3. 菜系種類</span>
+        <div class="options-grid">
+          <button type="button" class="option-btn active" data-value="不限">不限</button>
+          <button type="button" class="option-btn" data-value="台式">台式</button>
+          <button type="button" class="option-btn" data-value="日式">日式</button>
+          <button type="button" class="option-btn" data-value="韓式">韓式</button>
+          <button type="button" class="option-btn" data-value="美式">美式</button>
+          <button type="button" class="option-btn" data-value="義式">義式</button>
+          <button type="button" class="option-btn" data-value="泰式/南洋">泰式/南洋</button>
+          <button type="button" class="option-btn" data-value="健康餐/輕食">健康餐/輕食</button>
+          <button type="button" class="option-btn" data-value="飲料/甜點">飲料/甜點</button>
+        </div>
+      </div>
+
+      <div class="filter-group" data-filter="spicy">
+        <span class="filter-label">4. 辣度偏好</span>
+        <div class="options-grid">
+          <button type="button" class="option-btn active" data-value="不限">不限</button>
+          <button type="button" class="option-btn" data-value="不辣">不辣</button>
+          <button type="button" class="option-btn" data-value="辣">辣</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="btnFilterDraw" class="btn-main btn-primary">🎯 依條件推薦</button>
+        <button type="button" id="btnRandomDraw" class="btn-main btn-secondary">🎲 隨便抽一個</button>
+      </div>
+    </section>
+
+    <!-- 抽籤結果區 -->
+    <section id="resultCard" class="card result-card">
+      <div id="fallbackBanner" class="fallback-banner">
+        💡 一般餐廳已無符合項目或已全數抽過，自動為您切換「超商備案」！
+      </div>
+
+      <div class="result-header">
+        <h2 id="resMeal" class="meal-name">餐點名稱</h2>
+        <span id="resPrice" class="price-tag">$100</span>
+      </div>
+
+      <div id="resShop" class="shop-name">店家名稱</div>
+
+      <div class="tags-row">
+        <span id="resMealTime" class="badge">午餐 / 晚餐</span>
+        <span id="resCuisine" class="badge">台式</span>
+        <span id="resSpicy" class="badge">不辣</span>
+        <span id="resType" class="badge">一般餐廳</span>
+      </div>
+
+      <div class="location-box">
+        📍 <strong>位置資訊：</strong><span id="resLocation">和平東路二段</span>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" id="btnNext" class="btn-main btn-next">🔄 換下一個</button>
+        <a id="btnMap" href="#" target="_blank" rel="noopener noreferrer" class="btn-main btn-map">🗺️ 就吃這個（開啟地圖）</a>
+      </div>
+
+      <div class="status-bar">
+        <span id="poolStatus">本輪剩餘候選：0 筆</span>
+        <button type="button" id="btnResetPool" class="reset-link">重置已抽紀錄</button>
+      </div>
+    </section>
+
+    <!-- 全部抽完 / 無符合提示區 -->
+    <section id="alertBox" class="card alert-box">
+      <h3>😅 沒有符合條件的餐點了！</h3>
+      <p id="alertMsg">連超商備案都已經全部抽完，或沒有符合您設定條件的餐點。</p>
+      <button type="button" id="btnAlertReset" class="btn-main btn-primary" style="margin: 0 auto;">🔄 重置本輪抽籤紀錄</button>
+    </section>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 餐點資料庫（北教大學餐、和平東路、臥龍街、復興南路、超商備案）
+    // ==========================================
+    const FOOD_DATA = [
+      // --- 北教大學生餐廳 ---
+      { id: 1, meal: "自助餐三菜一肉便當", shop: "北教大學餐（自助餐）", price: 95, mealTime: ["午餐", "晚餐"], cuisine: "台式", spicy: "不辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+      { id: 2, meal: "綜合麵線", shop: "北教大學餐（紅鬍子肉圓麵線）", price: 60, mealTime: ["午餐", "晚餐"], cuisine: "台式", spicy: "可選辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+      { id: 3, meal: "卡啦雞腿堡＋紅茶", shop: "北教大學餐（拉亞）", price: 75, mealTime: ["早餐", "午餐"], cuisine: "美式", spicy: "可選辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+      { id: 4, meal: "起司蛋餅＋豆漿", shop: "北教大學餐（拉亞）", price: 70, mealTime: ["早餐"], cuisine: "台式", spicy: "可選辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+      { id: 5, meal: "菜飯便當", shop: "北教大學餐（四季排骨）", price: 75, mealTime: ["午餐", "晚餐"], cuisine: "台式", spicy: "不辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+      { id: 6, meal: "活力沙拉+蘋果茶", shop: "北教大學餐（拉亞）", price: 70, mealTime: ["早餐", "午餐", "點心/飲料"], cuisine: "健康餐/輕食", spicy: "不辣", location: "國立臺北教育大學 學生活動中心 ", isCVS: false },
+
+      // --- 和平東路二段周邊 ---
+      { id: 7, meal: "紅燒牛肉麵", shop: "和平東路老牌牛肉麵", price: 150, mealTime: ["午餐", "晚餐"], cuisine: "台式", spicy: "可選辣", location: "台北市大安區和平東路二段118巷", isCVS: false },
+      { id: 8, meal: "招牌雞腿飯", shop: "巧味快餐", price: 130, mealTime: ["午餐", "晚餐"], cuisine: "台式", spicy: "不辣", location: "台北市大安區和平東路二段", isCVS: false },
+      { id: 9, meal: "炸醬麵", shop: "永和樓韓式中華料理店", price: 170, mealTime: ["午餐", "晚餐"], cuisine: "韓式", spicy: "辣", location: "台北市大安區和平東路二段118巷", isCVS: false },
+      { id: 10, meal: "辣炒年糕", shop: "西村粉食", price: 130, mealTime: ["午餐", "晚餐"], cuisine: "韓式", spicy: "可選辣", location: "台北市大安區和平東路二段118巷", isCVS: false },
+      { id: 11, meal: "香蒜白酒蛤蜊義大利麵", shop: "I’m Pasta(和平店)", price: 195, mealTime: ["午餐", "晚餐"], cuisine: "義式", spicy: "可選辣", location: "台北市大安區和平東路二段118巷", isCVS: false },
+      { id: 12, meal: "打拋豬肉便當", shop: "泰米香", price: 150, mealTime: ["午餐", "晚餐"], cuisine: "泰式/南洋", spicy: "辣", location: "台北市大安區和平東路二段", isCVS: false },
+      { id: 13, meal: "椒鹽水煮雞肉", shop: "給力盒子(和平店)", price: 125, mealTime: ["午餐", "晚餐"], cuisine: "健康餐/輕食", spicy: "不辣", location: "台北市大安區和平東路二段118巷", isCVS: false },
+      { id: 14, meal: "珍珠鮮奶茶（大杯）", shop: "迷客夏 / 50嵐（和平店）", price: 65, mealTime: ["午餐", "晚餐", "點心/飲料"], cuisine: "飲料/甜點", spicy: "不辣", location: "台北市大安區和平東路二段", isCVS: false },
+      { id: 15, meal: "花生甜磚＋冰美式", shop: "路易莎咖啡（北教大門市）", price: 95, mealTime: ["早餐", "點心/飲料"], cuisine: "健康餐/輕食", spicy: "不辣", location: "台北市大安區和平東路二段", isCVS: false },
+      { id: 16, meal: "雙層牛肉起司堡套餐", shop: "麥當勞（台北和平店）", price: 169, mealTime: ["午餐", "晚餐", "宵夜"], cuisine: "美式", spicy: "不辣", location: "台北市大安區和平東路二段", isCVS: false },
+
+      // --- 臥龍街周邊 ---
+      { id: 17, meal: "綜合麻辣鴨血豆腐煲", shop: "臥龍街麻辣燙", price: 120, mealTime: ["晚餐", "宵夜"], cuisine: "台式", spicy: "辣", location: "台北市大安區臥龍街", isCVS: false },
+      { id: 18, meal: "招牌乾意麵＋貢丸湯", shop: "臥龍街古早味麵攤", price: 85, mealTime: ["早餐", "午餐", "晚餐"], cuisine: "台式", spicy: "可選辣", location: "台北市大安區臥龍街", isCVS: false },
+      { id: 19, meal: "日式親子丼", shop: "臥龍丼飯屋", price: 115, mealTime: ["午餐", "晚餐"], cuisine: "日式", spicy: "不辣", location: "台北市大安區臥龍街", isCVS: false },
+      { id: 20, meal: "海南雞腿飯", shop: "林記海南雞飯(和平店)", price: 150, mealTime: ["午餐", "晚餐"], cuisine: "泰式/南洋", spicy: "可選辣", location: "台北市大安區臥龍街", isCVS: false },
+      { id: 21, meal: "總匯三明治＋鮮奶茶", shop: "臥龍晨間廚房", price: 80, mealTime: ["早餐"], cuisine: "台式", spicy: "不辣", location: "台北市大安區臥龍街", isCVS: false },
+      { id: 22, meal: "鹹酥雞＋甜不辣＋四季豆", shop: "臥龍街深夜炸物攤", price: 110, mealTime: ["晚餐", "宵夜"], cuisine: "台式", spicy: "可選辣", location: "台北市大安區臥龍街", isCVS: false },
+
+      // --- 復興南路二段周邊（科技大樓站一帶） ---
+      { id: 23, meal: "豚骨叉燒拉麵", shop: "科技大樓站拉麵屋", price: 220, mealTime: ["午餐", "晚餐"], cuisine: "日式", spicy: "可選辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 24, meal: "韓式炸雞（半半口味）", shop: "復興南路韓式炸雞專賣", price: 240, mealTime: ["晚餐", "宵夜"], cuisine: "韓式", spicy: "辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 25, meal: "瑪格麗特窯烤披薩", shop: "復興南路手工義式小館", price: 260, mealTime: ["午餐", "晚餐"], cuisine: "義式", spicy: "不辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 26, meal: "美式炭烤牛排早午餐盤", shop: "Brunch 復興概念店", price: 280, mealTime: ["早餐", "午餐"], cuisine: "美式", spicy: "不辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 27, meal: "清燉牛肉湯＋小籠包", shop: "復興南路永和豆漿大王", price: 130, mealTime: ["早餐", "晚餐", "宵夜"], cuisine: "台式", spicy: "可選辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 28, meal: "鮭魚酪梨夏威夷拌飯 (Poke)", shop: "POKE 輕食廚房", price: 185, mealTime: ["午餐", "晚餐"], cuisine: "健康餐/輕食", spicy: "可選辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 29, meal: "黑糖珍珠鮮奶舒芙蕾", shop: "科技大樓甜點咖啡廳", price: 160, mealTime: ["點心/飲料"], cuisine: "飲料/甜點", spicy: "不辣", location: "台北市大安區復興南路二段", isCVS: false },
+      { id: 30, meal: "綠咖哩雞腿肉飯", shop: "這味泰泰（復興店）", price: 208, mealTime: ["午餐", "晚餐"], cuisine: "泰式/南洋", spicy: "辣", location: "台北市大安區復興南路二段", isCVS: false },
+
+      // --- 超商備案（7-ELEVEN / 全家便利商店） ---
+      { id: 101, meal: "奮起湖軟燒肉便當", shop: "7-ELEVEN（北教大/和平門市）", price: 89, mealTime: ["午餐", "晚餐", "宵夜"], cuisine: "台式", spicy: "不辣", location: "7-ELEVEN 和平東路二段門市", isCVS: true },
+      { id: 102, meal: "御飯糰雙拼＋無糖綠茶", shop: "7-ELEVEN（北教大/和平門市）", price: 65, mealTime: ["早餐", "午餐", "點心/飲料"], cuisine: "日式", spicy: "可選辣", location: "7-ELEVEN 和平東路二段門市", isCVS: true },
+      { id: 103, meal: "麻婆豆腐燴飯", shop: "全家便利商店（臥龍/復興門市）", price: 79, mealTime: ["午餐", "晚餐", "宵夜"], cuisine: "台式", spicy: "辣", location: "全家便利商店 臥龍街門市", isCVS: true },
+      { id: 104, meal: "媽媽煮藝 韓式炸雞＋御茶園", shop: "全家便利商店（臥龍/復興門市）", price: 75, mealTime: ["晚餐", "宵夜", "點心/飲料"], cuisine: "韓式", spicy: "辣", location: "全家便利商店 臥龍街門市", isCVS: true },
+      { id: 105, meal: "奶油培根義大利麵", shop: "7-ELEVEN（北教大/和平門市）", price: 85, mealTime: ["午餐", "晚餐", "宵夜"], cuisine: "義式", spicy: "不辣", location: "7-ELEVEN 和平東路二段門市", isCVS: true },
+      { id: 106, meal: "義式嫩雞胸＋溫泉蛋沙拉", shop: "全家便利商店（臥龍/復興門市）", price: 99, mealTime: ["早餐", "午餐", "晚餐"], cuisine: "健康餐/輕食", spicy: "不辣", location: "全家便利商店 復興南路門市", isCVS: true },
+      { id: 107, meal: "大亨堡＋美式咖啡", shop: "7-ELEVEN（北教大/和平門市）", price: 75, mealTime: ["早餐", "點心/飲料", "宵夜"], cuisine: "美式", spicy: "可選辣", location: "7-ELEVEN 和平東路二段門市", isCVS: true },
+      { id: 108, meal: "綠咖哩雞肉飯", shop: "7-ELEVEN（北教大/和平門市）", price: 89, mealTime: ["午餐", "晚餐", "宵夜"], cuisine: "泰式/南洋", spicy: "辣", location: "7-ELEVEN 和平東路二段門市", isCVS: true },
+      { id: 109, meal: "霜淇淋 / 精品拿鐵＋甜點", shop: "全家便利商店（臥龍/復興門市）", price: 85, mealTime: ["點心/飲料"], cuisine: "飲料/甜點", spicy: "不辣", location: "全家便利商店 和平東路門市", isCVS: true }
+    ];
+
+    // ==========================================
+    // 2. 狀態管理
+    // ==========================================
+    const state = {
+      filters: {
+        mealTime: "不限",
+        budget: "不限",
+        cuisine: "不限",
+        spicy: "不限"
+      },
+      drawnIds: new Set(),   // 本輪已抽過的餐點 ID（不重複抽）
+      lastMode: "filter"     // 'filter' 或 'random'，供「換下一個」延續模式
+    };
+
+    // ==========================================
+    // 3. 核心篩選邏輯（完全對齊 Python CLI 規則）
+    // ==========================================
+    function matchBudget(price, budgetFilter) {
+      if (budgetFilter === "不限") return true;
+      if (budgetFilter === "100以內") return price <= 100;
+      if (budgetFilter === "150以內") return price <= 150;
+      if (budgetFilter === "200以內") return price <= 200;
+      if (budgetFilter === "200以上") return price > 200;
+      return true;
+    }
+
+    function matchSpicy(itemSpicy, spicyFilter) {
+      if (spicyFilter === "不限") return true;
+      // 選「辣」或「不辣」時，原本設定「可選辣」的餐點都要算符合
+      if (itemSpicy === "可選辣") return true;
+      return itemSpicy === spicyFilter;
+    }
+
+    function filterPool(items, useFilters) {
+      return items.filter(item => {
+        // 排除本輪已經抽過的餐點
+        if (state.drawnIds.has(item.id)) return false;
+
+        // 若為「隨便抽一個」，僅排除已抽過的項目
+        if (!useFilters) return true;
+
+        // 餐別比對
+        const mealOk = state.filters.mealTime === "不限" || item.mealTime.includes(state.filters.mealTime);
+        // 預算向下兼容比對
+        const budgetOk = matchBudget(item.price, state.filters.budget);
+        // 菜系比對
+        const cuisineOk = state.filters.cuisine === "不限" || item.cuisine === state.filters.cuisine;
+        // 辣度（含可選辣兼容）比對
+        const spicyOk = matchSpicy(item.spicy, state.filters.spicy);
+
+        return mealOk && budgetOk && cuisineOk && spicyOk;
+      });
+    }
+
+    // ==========================================
+    // 4. 抽籤執行與超商備案機制
+    // ==========================================
+    function drawMeal(mode) {
+      state.lastMode = mode;
+      const useFilters = (mode === "filter");
+
+      // 先從「一般餐廳」池中篩選
+      const regularItems = FOOD_DATA.filter(item => !item.isCVS);
+      let availableRegular = filterPool(regularItems, useFilters);
+
+      let chosen = null;
+      let isFallbackCVS = false;
+      let remainingCount = 0;
+
+      if (availableRegular.length > 0) {
+        // 從一般餐廳隨機抽一筆
+        const randIdx = Math.floor(Math.random() * availableRegular.length);
+        chosen = availableRegular[randIdx];
+        state.drawnIds.add(chosen.id);
+        remainingCount = availableRegular.length - 1;
+      } else {
+        // 一般餐廳無符合或已抽完 -> 自動改推「超商」當備案
+        const cvsItems = FOOD_DATA.filter(item => item.isCVS);
+        let availableCVS = filterPool(cvsItems, useFilters);
+
+        // 若嚴格條件下超商也沒有（例如預算選200以上或特定條件），放寬為所有未抽過的超商備案
+        if (availableCVS.length === 0 && useFilters) {
+          availableCVS = filterPool(cvsItems, false);
+        }
+
+        if (availableCVS.length > 0) {
+          const randIdx = Math.floor(Math.random() * availableCVS.length);
+          chosen = availableCVS[randIdx];
+          state.drawnIds.add(chosen.id);
+          isFallbackCVS = true;
+          remainingCount = availableCVS.length - 1;
+        }
+      }
+
+      if (chosen) {
+        renderResult(chosen, isFallbackCVS, remainingCount);
+      } else {
+        renderEmptyAlert();
+      }
+    }
+
+    // ==========================================
+    // 5. 畫面渲染
+    // ==========================================
+    const resultCard = document.getElementById("resultCard");
+    const alertBox = document.getElementById("alertBox");
+    const fallbackBanner = document.getElementById("fallbackBanner");
+
+    function renderResult(item, isFallbackCVS, remainingCount) {
+      alertBox.classList.remove("show");
+      resultCard.classList.remove("show");
+
+      // 觸發重新動畫
+      void resultCard.offsetWidth;
+
+      if (isFallbackCVS) {
+        resultCard.classList.add("cvs-fallback");
+        fallbackBanner.classList.add("show");
+      } else {
+        resultCard.classList.remove("cvs-fallback");
+        fallbackBanner.classList.remove("show");
+      }
+
+      document.getElementById("resMeal").textContent = item.meal;
+      document.getElementById("resPrice").textContent = `$${item.price}`;
+      document.getElementById("resShop").textContent = `🏪 ${item.shop}`;
+      document.getElementById("resMealTime").textContent = `🕒 ${item.mealTime.join(" / ")}`;
+      document.getElementById("resCuisine").textContent = `🍽️ ${item.cuisine}`;
+
+      const spicyBadge = document.getElementById("resSpicy");
+      spicyBadge.textContent = `🌶️ ${item.spicy}`;
+      spicyBadge.className = "badge";
+      if (item.spicy === "辣") spicyBadge.classList.add("spicy-yes");
+      else if (item.spicy === "可選辣") spicyBadge.classList.add("spicy-opt");
+      else spicyBadge.classList.add("spicy-no");
+
+      document.getElementById("resType").textContent = item.isCVS ? "🏪 超商備案" : "🍴 精選店家";
+      document.getElementById("resLocation").textContent = item.location;
+
+      // 組合 Google Maps 搜尋連結（店名 + 區域位置）
+      const mapQuery = encodeURIComponent(`${item.shop} ${item.location}`);
+      document.getElementById("btnMap").href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+
+      const poolLabel = isFallbackCVS
+        ? `超商備案剩餘候選：${remainingCount} 筆（已抽 ${state.drawnIds.size} 筆）`
+        : `目前條件一般餐廳剩餘：${remainingCount} 筆（本輪已抽 ${state.drawnIds.size} 筆）`;
+      document.getElementById("poolStatus").textContent = poolLabel;
+
+      resultCard.classList.add("show");
+    }
+
+    function renderEmptyAlert() {
+      resultCard.classList.remove("show");
+      alertBox.classList.add("show");
+      document.getElementById("alertMsg").textContent =
+        `本輪已累計抽取 ${state.drawnIds.size} 筆餐點，一般餐廳與超商備案皆已抽完或無符合項目！`;
+    }
+
+    function resetDrawnPool() {
+      state.drawnIds.clear();
+      alertBox.classList.remove("show");
+      resultCard.classList.remove("show");
+    }
+
+    // ==========================================
+    // 6. 事件綁定
+    // ==========================================
+    // 篩選按鈕切換
+    document.querySelectorAll(".filter-group").forEach(group => {
+      const filterKey = group.dataset.filter;
+      const buttons = group.querySelectorAll(".option-btn");
+
+      buttons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          buttons.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.filters[filterKey] = btn.dataset.value;
+        });
+      });
+    });
+
+    // 依條件推薦
+    document.getElementById("btnFilterDraw").addEventListener("click", () => {
+      drawMeal("filter");
+    });
+
+    // 隨便抽一個
+    document.getElementById("btnRandomDraw").addEventListener("click", () => {
+      drawMeal("random");
+    });
+
+    // 換下一個（沿用目前抽籤模式並排除已抽過的）
+    document.getElementById("btnNext").addEventListener("click", () => {
+      drawMeal(state.lastMode);
+    });
+
+    // 重置已抽紀錄
+    document.getElementById("btnResetPool").addEventListener("click", resetDrawnPool);
+    document.getElementById("btnAlertReset").addEventListener("click", resetDrawnPool);
+  </script>
+</body>
+</html>
